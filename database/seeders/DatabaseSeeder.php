@@ -2,18 +2,22 @@
 
 namespace Database\Seeders;
 
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
-
-use App\Models\Associations;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    /**
-     * Seed the application's database.
-     */
-    public function run(): void
+    public function run()
     {
-        Associations::factory(50)->create();
+        $this->call([
+            RolePermissionSeeder::class,
+            AssociationSeeder::class,
+            UserSeeder::class,
+            ParoissiensSeeder::class,
+            EngagementSeeder::class,
+            CotisationSeeder::class,
+            VersementSeeder::class,
+            OffrandeSeeder::class,
+            GestionnaireSeeder::class,
+        ]);
     }
 }

@@ -32,10 +32,31 @@ class Associations extends Model
         return $v == 0 ? "0 FCFA" : formatNumber($v)." FCFA le ( ".$d[0]->offrande_day.")";
     }
 
-    public function paroissiens()
-    {
-        return $this->hasMany(Paroissien::class, 'association_id');
-    }
+    // NOUVELLE RELATION MANY-TO-MANY - REMPLACER LA MÉTHODE EXISTANTE
+public function paroissiens()
+{
+    return $this->belongsToMany(Paroissien::class, 'association_paroissien')
+                ->withPivot(['date_adhesion', 'is_primary', 'statut', 'notes'])
+                ->withTimestamps();
+}
+
+// Paroissiens actifs uniquement
+public function paroissiensActifs()
+{
+    return $this->belongsToMany(Paroissien::class, 'association_paroissien')
+                ->wherePivot('statut', 'actif')
+                ->withPivot(['date_adhesion', 'is_primary', 'notes'])
+                ->withTimestamps();
+}
+
+// Paroissiens principaux (ceux qui ont cette association comme principale)
+public function paroissiensPrincipaux()
+{
+    return $this->belongsToMany(Paroissien::class, 'association_paroissien')
+                ->wherePivot('is_primary', true)
+                ->withPivot(['date_adhesion', 'statut', 'notes'])
+                ->withTimestamps();
+}
     public function offrandes()
     {
         return $this->hasMany(Offrande::class, 'association_id');

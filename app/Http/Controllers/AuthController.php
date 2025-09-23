@@ -188,11 +188,11 @@ class AuthController extends Controller
     {
         $name = Auth::user()->firstname;
         Auth::logout();
-
+    
         $request->session()->invalidate();
-
         $request->session()->regenerateToken();
-
-        return redirect()->route('auth.login')->with('message', 'merci de votre passage monsieur ' . $name . ' à la prochaine');
+    
+        // Changer 'auth.login' en 'login' pour correspondre au nom de la route
+        return redirect()->route('login')->with('message', 'Merci de votre passage ' . $name . ', à la prochaine !');
     }
 }

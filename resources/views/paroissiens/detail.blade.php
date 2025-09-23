@@ -100,36 +100,139 @@
                 </table>
             </div>
             <div class="group group_to_hidden">
-                <h1>Informations paroisses</h1>
-                <table>
-                    <thead>
-                        <tr>
-                        <th>Ancien matricule</th>
-                        <th>Nouveau matricule</th>
-                        <th>Association</th>
-                        <th>Catégorie</th>
-                        <th>Date Baptême</th>
-                        <th>Date Confirmation</th>
-                        <th>Date Adhésion</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                        <td>
-                            <span>{{$paroissien->old_matricule}}</span>
-                        </td>
-                        <td>
-                            <span>{{$paroissien->new_matricule}}</span>
-                        </td>
-                        <td><span>{{$paroissien->association->name}}</span></td>
-                        <td><span>{{$paroissien->categorie}}</span></td>
-                        <td><span>{{$paroissien->baptise_date}}</span></td>
-                        <td><span>{{$paroissien->confirm_date}}</span></td>
-                        <td><span>{{$paroissien->adhesion_date}}</span></td>
-                        </tr>
-                    </tbody>
-                </table>
+    <h1>Informations paroisses</h1>
+    <table>
+        <thead>
+            <tr>
+            <th>Ancien matricule</th>
+            <th>Nouveau matricule</th>
+            <th>Catégorie</th>
+            <th>Date Baptême</th>
+            <th>Date Confirmation</th>
+            <th>Date Adhésion</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+            <td>
+                <span>{{$paroissien->old_matricule}}</span>
+            </td>
+            <td>
+                <span>{{$paroissien->new_matricule}}</span>
+            </td>
+            <td><span>{{$paroissien->categorie}}</span></td>
+            <td><span>{{$paroissien->baptise_date}}</span></td>
+            <td><span>{{$paroissien->confirm_date}}</span></td>
+            <td><span>{{$paroissien->adhesion_date}}</span></td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- NOUVELLE SECTION : Associations Multiples -->
+<div class="group">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h1>Associations</h1>
+        @can('paroissiens.update')
+            <button class="btn btn_main" onclick="manageAssociations()" style="width: auto; padding: 0.5rem 1rem; font-size: 0.8rem;">
+                <i class="fa fa-edit"></i>
+                <span>Gérer</span>
+            </button>
+        @endcan
+    </div>
+    
+    @if($paroissien->associations && $paroissien->associations->count() > 0)
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+            @foreach($paroissien->associations as $association)
+                <div style="border: 2px solid {{ $association->pivot->is_primary ? '#631E0F' : '#E5E5E5' }}; border-radius: 8px; padding: 1rem; background: {{ $association->pivot->is_primary ? '#FFF3E0' : '#F9F9F9' }};">
+                    <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem;">
+                        <h3 style="margin: 0; color: {{ $association->pivot->is_primary ? '#631E0F' : '#333' }}; font-size: 1rem;">
+                            {{ $association->name }}
+                        </h3>
+                        @if($association->pivot->is_primary)
+                            <span style="background: #631E0F; color: white; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.7rem; font-weight: bold;">
+                                PRINCIPALE
+                            </span>
+                        @endif
+                    </div>
+                    
+                    <div style="font-size: 0.85rem; color: #666;">
+                        <div style="margin-bottom: 0.25rem;">
+                            <strong>Statut:</strong> 
+                            <span style="color: {{ $association->pivot->statut == 'actif' ? 'green' : ($association->pivot->statut == 'inactif' ? 'red' : 'orange') }};">
+                                {{ ucfirst($association->pivot->statut) }}
+                            </span>
+                        </div>
+                        
+                        @if($association->pivot->date_adhesion)
+                            <div style="margin-bottom: 0.25rem;">
+                                <strong>Date d'adhésion:</strong> {{ \Carbon\Carbon::parse($association->pivot->date_adhesion)->format('d/m/Y') }}
+                            </div>
+                        @endif
+                        
+                        @if($association->pivot->notes)
+                            <div style="margin-bottom: 0.25rem;">
+                                <strong>Notes:</strong> {{ $association->pivot->notes }}
+                            </div>
+                        @endif
+                        
+                        @can('paroissiens.update')
+                            <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem;">
+                                @if(!$association->pivot->is_primary)
+                                    <button onclick="setPrimary({{ $association->id }})" style="background: #28a745; color: white; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.7rem; cursor: pointer;">
+                                        Définir principale
+                                    </button>
+                                @endif
+                                
+                                @if($paroissien->associations->count() > 1)
+                                    <button onclick="removeAssociation({{ $association->id }}, '{{ $association->name }}')" style="background: #dc3545; color: white; border: none; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.7rem; cursor: pointer;">
+                                        Retirer
+                                    </button>
+                                @endif
+                            </div>
+                        @endcan
+                    </div>
+                </div>
+            @endforeach
+        </div>
+        
+        <!-- Statistiques des associations -->
+        <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; border: 1px solid #dee2e6;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; text-align: center;">
+                <div>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: #631E0F;">{{ $paroissien->associations->count() }}</div>
+                    <div style="font-size: 0.8rem; color: #666;">Total</div>
+                </div>
+                <div>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: #28a745;">{{ $paroissien->associations->where('pivot.statut', 'actif')->count() }}</div>
+                    <div style="font-size: 0.8rem; color: #666;">Actives</div>
+                </div>
+                <div>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: #F3C84F;">{{ $paroissien->associations->where('pivot.is_primary', true)->count() }}</div>
+                    <div style="font-size: 0.8rem; color: #666;">Principale</div>
+                </div>
+                <div>
+                    <div style="font-size: 1.5rem; font-weight: bold; color: #6c757d;">{{ $paroissien->associations->where('pivot.statut', 'inactif')->count() }}</div>
+                    <div style="font-size: 0.8rem; color: #666;">Inactives</div>
+                </div>
             </div>
+        </div>
+    @else
+        <div style="text-align: center; padding: 2rem; background: #f8f9fa; border-radius: 8px; border: 1px solid #dee2e6;">
+            <div style="font-size: 2rem; color: #ccc; margin-bottom: 1rem;">
+                <i class="fa fa-users"></i>
+            </div>
+            <h3 style="color: #666; margin-bottom: 0.5rem;">Aucune association</h3>
+            <p style="color: #999; margin-bottom: 1rem;">Ce paroissien n'est affilié à aucune association.</p>
+            @can('paroissiens.update')
+                <button class="btn btn_main" onclick="manageAssociations()" style="width: auto; padding: 0.5rem 1rem;">
+                    <i class="fa fa-plus"></i>
+                    <span>Ajouter à une association</span>
+                </button>
+            @endcan
+        </div>
+    @endif
+</div>
             <div class="group group_to_hidden">
                 <h1>Informations supplémentaires</h1>
                 <table>
@@ -232,5 +335,59 @@
             });
         })
 
+        // Fonctions pour la gestion des associations
+function manageAssociations() {
+    // Rediriger vers la page de gestion des associations
+    window.location.href = "{{ route('paroissiens.associations', $paroissien->id) }}";
+}
+
+function setPrimary(associationId) {
+    if (confirm('Définir cette association comme principale ?')) {
+        fetch(`/paroissiens/{{ $paroissien->id }}/associations/${associationId}/primary`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content || "{{ csrf_token() }}"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success || response.ok) {
+                location.reload();
+            } else {
+                alert('Erreur lors de la modification');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la modification');
+        });
+    }
+}
+
+function removeAssociation(associationId, associationName) {
+    if (confirm(`Retirer ce paroissien de l'association "${associationName}" ?`)) {
+        fetch(`/paroissiens/{{ $paroissien->id }}/associations/${associationId}`, {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content || "{{ csrf_token() }}"
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success || response.ok) {
+                location.reload();
+            } else {
+                alert('Erreur lors de la suppression');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de la suppression');
+        });
+    }
+}
     </script>
+
 @endsection

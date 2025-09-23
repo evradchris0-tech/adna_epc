@@ -70,6 +70,11 @@ Route::middleware(['auth','permission'])->group(function(){
         Route::get('update/{id}', [ParoissienController::class, 'updateView'])->name('update');
         Route::post('update/{id}', [ParoissienController::class, 'update']);
         Route::delete('{id}', [ParoissienController::class, 'delete'])->name('remove');
+        // Routes pour la gestion des associations multiples
+        Route::get('{id}/associations', [ParoissienController::class, 'manageAssociations'])->name('associations');
+        Route::post('{id}/associations/add', [ParoissienController::class, 'addAssociation'])->name('associations.add');
+        Route::delete('{id}/associations/{associationId}', [ParoissienController::class, 'removeAssociation'])->name('associations.remove');
+        Route::put('{id}/associations/{associationId}/primary', [ParoissienController::class, 'setPrimaryAssociation'])->name('associations.set-primary');
     });
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('', [SettingsController::class, 'index'])->name('index');

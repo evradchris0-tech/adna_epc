@@ -12,6 +12,14 @@ class Paroissien extends Model
 {
     use HasFactory;
 
+
+// Gérer les champs de date
+protected $dates = [
+    'birthdate',
+    'baptise_date', 
+    'confirm_date',
+    'adhesion_date'
+];
      /**
      * The attributes that are mass assignable.
      *
@@ -26,10 +34,74 @@ class Paroissien extends Model
     {
         static::addGlobalScope(new ModelScope);
     }
-
-    public function association()
+    
+    public function associations()
     {
-        return $this->belongsTo(Associations::class, 'association_id');
+        return $this->belongsToMany(Associations::class, 'association_paroissien', 'paroissien_id', 'association_id')
+                    ->withPivot(['date_adhesion', 'is_primary', 'statut', 'notes'])
+                    ->withTimestamps();
+    }
+    
+    // Association principale (backward compatibility)
+    public function primaryAssociation()
+    {
+        return $this->belongsTo(Associations::class, 'primary_association_id');
+    }
+    
+    // Relation pour l'association principale via pivot
+    public function mainAssociation()
+    {
+        return $this->belongsToMany(Associations::class, 'association_paroissien', 'paroissien_id', 'association_id')
+                    ->wherePivot('is_primary', true)
+                    ->withPivot(['date_adhesion', 'statut', 'notes'])
+                    ->withTimestamps();
+    }
+    
+    // NOUVELLES MÉTHODES UTILITAIRES - VERSIONS CORRIGÉES
+    public function addToAssociation($associationId, $isPrimary = false, $dateAdhesion = null, $statut = 'actif')
+    {
+        // Si c'est une association principale, retirer le statut des autres
+        if ($isPrimary) {
+            // CORRECTION: Utiliser les IDs directement de la base de données
+            $associationIds = \DB::table('association_paroissien')
+                ->where('paroissien_id', $this->id)
+                ->pluck('association_id');
+                
+            $this->associations()->updateExistingPivot($associationIds, ['is_primary' => false]);
+        }
+    
+        return $this->associations()->attach($associationId, [
+            'date_adhesion' => $dateAdhesion ?? now(),
+            'is_primary' => $isPrimary,
+            'statut' => $statut,
+            'created_at' => now(),
+            'updated_at' => now()
+        ]);
+    }
+    
+    public function removeFromAssociation($associationId)
+    {
+        return $this->associations()->detach($associationId);
+    }
+    
+    public function setPrimaryAssociation($associationId)
+    {
+        // CORRECTION: Utiliser les IDs directement de la base de données
+        $associationIds = \DB::table('association_paroissien')
+            ->where('paroissien_id', $this->id)
+            ->pluck('association_id');
+            
+        // Retirer le statut principal des autres associations
+        $this->associations()->updateExistingPivot($associationIds, ['is_primary' => false]);
+    
+        // Définir la nouvelle association principale
+        $this->associations()->updateExistingPivot($associationId, ['is_primary' => true]);
+        $this->update(['primary_association_id' => $associationId]);
+    }
+    
+    public function getAssociationsNames()
+    {
+        return $this->associations()->pluck('name')->implode(', ');
     }
 
     public function engagements()
